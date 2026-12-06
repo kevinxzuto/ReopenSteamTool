@@ -6,6 +6,7 @@
 #include "Utils/Tickets/AppTicket.h"
 #include "Utils/Support/FnvHash.h"
 #include "Utils/CloudRedirect/CloudRedirectHost.h"
+#include "Utils/SteamMetadata/SteamDiagnostics.h"
 #include <chrono>
 #include <cstring>
 #include <deque>
@@ -20,6 +21,20 @@
 //  Shared infrastructure
 // ════════════════════════════════════════════════════════════════
 namespace {
+
+    bool g_RecvPacketLayout1794536281 = false;
+
+    uint8*& PacketData(CNetPacket* packet)
+    {
+        auto* bytes = reinterpret_cast<uint8*>(packet);
+        return *reinterpret_cast<uint8**>(bytes + (g_RecvPacketLayout1794536281 ? 0x10 : 0x08));
+    }
+
+    uint32& PacketSize(CNetPacket* packet)
+    {
+        auto* bytes = reinterpret_cast<uint8*>(packet);
+        return *reinterpret_cast<uint32*>(bytes + (g_RecvPacketLayout1794536281 ? 0x18 : 0x10));
+    }
 
     constexpr uint32 kMaxBodySize   = 65536;
     constexpr uint32 kMaxHdrSize    = 1024;
@@ -90,15 +105,15 @@ namespace {
         if (newSize > sizeof(g_RecvPacketPool[0])) return;
 
         uint8* buf = g_RecvPacketPool[g_RecvPacketPoolIdx];
-        const MsgHdr* orig = reinterpret_cast<const MsgHdr*>(p->m_pubData);
+        const MsgHdr* orig = reinterpret_cast<const MsgHdr*>(PacketData(p));
         MsgHdr* out = reinterpret_cast<MsgHdr*>(buf);
         out->eMsg         = orig->eMsg;
         out->headerLength = cbNewHdr;
         memcpy(buf + sizeof(MsgHdr), pNewHdr, cbNewHdr);
         if (cbNewBody)
             memcpy(buf + sizeof(MsgHdr) + cbNewHdr, pNewBody, cbNewBody);
-        p->m_pubData = buf;
-        p->m_cubData = newSize;
+        PacketData(p) = buf;
+        PacketSize(p) = newSize;
 
         g_RecvPacketPoolIdx = (g_RecvPacketPoolIdx + 1) % kPacketPoolSize;
     }
@@ -871,13 +886,13 @@ namespace Hooks_NetPacket_RichPresence {
         if (!g_InjectPending || g_cbInjectPkt == 0) return;
         g_InjectPending = false;
 
-        uint8* origData = pCarrier->m_pubData;
-        uint32 origSize = pCarrier->m_cubData;
-        pCarrier->m_pubData = g_InjectPkt;
-        pCarrier->m_cubData = g_cbInjectPkt;
+        uint8* origData = PacketData(pCarrier);
+        uint32 origSize = PacketSize(pCarrier);
+        PacketData(pCarrier) = g_InjectPkt;
+        PacketSize(pCarrier) = g_cbInjectPkt;
         invokeOriginal(pThis, pCarrier);
-        pCarrier->m_pubData = origData;
-        pCarrier->m_cubData = origSize;
+        PacketData(pCarrier) = origData;
+        PacketSize(pCarrier) = origSize;
         LOG_RICHPRESENCE_INFO("Delivered manufactured self-PersonaState ({} bytes)", g_cbInjectPkt);
     }
 
@@ -1104,13 +1119,13 @@ namespace Hooks_NetPacket_Cloud {
                 g_pending.pop_front();
             }
 
-            uint8* origData = pCarrier->m_pubData;
-            uint32 origSize = pCarrier->m_cubData;
-            pCarrier->m_pubData = pkt.data();
-            pCarrier->m_cubData = static_cast<uint32>(pkt.size());
+            uint8* origData = PacketData(pCarrier);
+            uint32 origSize = PacketSize(pCarrier);
+            PacketData(pCarrier) = pkt.data();
+            PacketSize(pCarrier) = static_cast<uint32>(pkt.size());
             invokeOriginal(pThis, pCarrier);
-            pCarrier->m_pubData = origData;
-            pCarrier->m_cubData = origSize;
+            PacketData(pCarrier) = origData;
+            PacketSize(pCarrier) = origSize;
             LOG_NETPACKET_DEBUG("Cloud: delivered {}-byte response", pkt.size());
         }
     }
@@ -1329,7 +1344,7 @@ namespace {
         EMsg eMsg;
         const uint8 *pBody, *pHdr;
         uint32 cbBody, cbHdr;
-        if (UnpackRaw(pPacket->m_pubData, pPacket->m_cubData,
+        if (UnpackRaw(PacketData(pPacket), PacketSize(pPacket),
                      eMsg, pHdr, cbHdr, pBody, cbBody)) {
             g_ResizedInPlace = false;
             RecvJob(eMsg, pBody, cbBody, pHdr, cbHdr);
@@ -1340,7 +1355,7 @@ namespace {
                     g_NewHdr, g_cbNewHdr,
                     pBody, g_NewBodySize);
             } else if (g_ResizedInPlace) {
-                pPacket->m_cubData = sizeof(MsgHdr) + cbHdr + g_NewBodySize;
+                PacketSize(pPacket) = sizeof(MsgHdr) + cbHdr + g_NewBodySize;
             } else if (g_NeedReplaceHdr || g_NeedReplaceBody) {
                 ReplaceRecvPacket(pPacket,
                     g_NeedReplaceHdr  ? g_NewHdr  : pHdr,
@@ -1358,6 +1373,10 @@ namespace {
 
 namespace Hooks_NetPacket {
     void Install() {
+        g_RecvPacketLayout1794536281 = SteamDiagnostics::Sha256Of(SteamclientPath) ==
+            "669fa08e259277fbf5a1dfe15ce88afe734e89151194304b44d92f418dcc985b";
+        if (g_RecvPacketLayout1794536281)
+            LOG_NETPACKET_INFO("Using Steam build 1794536281 receive packet layout");
         RESOLVE_C(PchMsgNameFromEMsg);
         HOOK_BEGIN();
         INSTALL_HOOK_C(BBuildAndAsyncSendFrame);
