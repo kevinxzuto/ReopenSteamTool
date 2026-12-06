@@ -2,7 +2,8 @@
 
 For every patterns/<channel>/<component>/<sha256>.toml this checks:
   * file name SHA-256 matches the Steam binary (unless --no-hash),
-  * each pattern entry's `rva` is a real PE .pdata function entry,
+  * each pattern entry's `rva` is a PE .pdata entry, or an explicitly
+    marked executable-section address with a matching signature,
   * `sig` matches the bytes at `rva`,
   * `sig` does not resolve to more than one function entry,
   * the [0x...] section key equals FNV-1a 32-bit of `name`.
@@ -20,6 +21,7 @@ import os
 import re
 import struct
 import sys
+import tomllib
 
 COMPONENT_BINARY = {
     "steamclient": "steamclient64.dll",
@@ -177,8 +179,13 @@ def verify_pattern_file(path, pe, verbose):
 
         if rva is not None:
             if rva not in pe.entries:
-                problems.append("%s: rva 0x%X is not a .pdata function entry" % (name, rva))
-            elif sig_text:
+                executable = any(n == ".text" and va <= rva < va + min(vsize, rawsize)
+                                 for n, va, vsize, _rawptr, rawsize in pe.sections)
+                if entry.get("entry_evidence") != "manual" or not executable or not sig_text:
+                    problems.append("%s: rva 0x%X is not a .pdata function entry" % (name, rva))
+                else:
+                    print("    warning: %s: manually identified entry, not present in .pdata" % name)
+            if sig_text:
                 off = pe.offset(rva)
                 pattern = parse_sig(sig_text)
                 if off is None:
@@ -208,6 +215,33 @@ def verify_pattern_file(path, pe, verbose):
 
         if verbose:
             print("    %-34s rva=%s" % (name, rva_text))
+    return problems
+
+
+def verify_ipc_file(path):
+    try:
+        with open(path, "rb") as source:
+            root = tomllib.load(source)
+    except (OSError, tomllib.TOMLDecodeError) as exc:
+        return ["invalid IPC TOML: %s" % exc]
+    problems = []
+    if not root:
+        return ["no IPC interfaces"]
+    for interface, table in root.items():
+        if not isinstance(table, dict):
+            problems.append("%s: expected interface table" % interface)
+            continue
+        methods = [(name, value) for name, value in table.items() if isinstance(value, dict)]
+        if not methods:
+            problems.append("%s: no methods" % interface)
+        for name, method in methods:
+            for field in ("funcHash", "fencepost"):
+                value = method.get(field)
+                if not isinstance(value, str) or not re.fullmatch(r"0x[0-9A-Fa-f]{1,8}", value):
+                    problems.append("%s.%s: invalid %s" % (interface, name, field))
+            argc = method.get("argc")
+            if type(argc) is not int or not 0 <= argc <= 0xFFFFFFFF:
+                problems.append("%s.%s: invalid argc" % (interface, name))
     return problems
 
 
@@ -265,8 +299,13 @@ def main():
                           % (rel, binary_name, actual_sha))
                     failed = True
                     continue
-                problems = verify_pattern_file(path, pe, args.verbose) \
-                    if channel == "pattern" else []
+                if channel == "pattern":
+                    problems = verify_pattern_file(path, pe, args.verbose)
+                elif channel == "ipc":
+                    problems = verify_ipc_file(path)
+                else:
+                    print("skip %s: unknown channel" % rel)
+                    continue
                 checked += 1
                 if problems:
                     failed = True

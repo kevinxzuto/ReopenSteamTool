@@ -33,12 +33,12 @@ struct PatternEntry {
 // key = Fnv1aHash(funcName)
 using PatternMap = std::unordered_map<uint32_t, PatternEntry>;
 
-// module → its pattern map
+// module â†’ its pattern map
 static std::unordered_map<OSTPlatform::DynamicLibrary::ModuleHandle, PatternMap> g_moduleMaps;
 
 // Modules whose Load() call failed (popup already shown). FindPattern
-// silently returns nullptr for these — without re-logging or adding the
-// function to g_missingFunctions — so we don't follow one "TOML missing"
+// silently returns nullptr for these â€” without re-logging or adding the
+// function to g_missingFunctions â€” so we don't follow one "TOML missing"
 // popup with a second popup listing every dependent hook.
 static std::unordered_set<OSTPlatform::DynamicLibrary::ModuleHandle> g_failedModules;
 
@@ -143,7 +143,7 @@ static PatternMap ParsePatternString(std::string_view body,
 // Surface a missing pattern file to the user, with enough detail to either
 // (a) drop a file in manually, (b) check the upstream repo, or (c) file
 // an actionable bug report.  We deliberately only disable hooks for the
-// failing module — the rest of ReopenSteamTool keeps working.
+// failing module â€” the rest of ReopenSteamTool keeps working.
 static void ShowDownloadFailedPopup(const std::string& dllName,
                                     const std::string& sha256,
                                     const std::string& component)
@@ -160,7 +160,7 @@ static void ShowDownloadFailedPopup(const std::string& dllName,
         "  3. Check upstream:\n"
         "       https://github.com/OpenSteam001/steam-monitor/tree/pattern/" + component + "\n"
         "  4. Report the diagnostics below:\n"
-        "       https://github.com/OpenSteam001/OpenSteamTool/issues");
+        "       https://github.com/kevinxzuto/ReopenSteamTool/issues");
 }
 
 } // namespace
@@ -195,7 +195,7 @@ bool Load(OSTPlatform::DynamicLibrary::ModuleHandle module, const std::string& d
                  component, parseErr.empty() ? "no entries" : parseErr);
     }
 
-    // Total failure — popup + disable module's hooks.
+    // Total failure â€” popup + disable module's hooks.
     std::string dllName = fs::path(dllPath).filename().string();
     std::string sha     = r.sha256.empty() ? "(hash failed)" : r.sha256;
     ShowDownloadFailedPopup(dllName, sha, component);
@@ -205,7 +205,7 @@ bool Load(OSTPlatform::DynamicLibrary::ModuleHandle module, const std::string& d
 
 void* FindPattern(OSTPlatform::DynamicLibrary::ModuleHandle module, const char* funcName)
 {
-    // If the whole module's pattern file failed to load, stay quiet — the
+    // If the whole module's pattern file failed to load, stay quiet â€” the
     // user already saw one popup and the main.log already has the warning.
     // No point amplifying that into one log line per hook plus a second
     // "missing functions" popup later.
@@ -285,7 +285,7 @@ void ReportMissingFunctions()
         list +
         "\nHooks for these functions are disabled for this session.\n\n"
         "Please report this at:\n"
-        "https://github.com/OpenSteam001/OpenSteamTool/issues");
+        "https://github.com/kevinxzuto/ReopenSteamTool/issues");
 }
 
 } // namespace PatternLoader
