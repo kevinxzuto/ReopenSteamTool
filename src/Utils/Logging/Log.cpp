@@ -1,6 +1,6 @@
 #include "Log.h"
 
-#ifdef OPENSTEAMTOOL_LOGGING_ENABLED
+#ifdef REOPENSTEAMTOOL_LOGGING_ENABLED
 
 #include "OSTPlatform/include/DynamicLibrary.h"
 #include "OSTPlatform/include/Log.h"
@@ -80,7 +80,7 @@ namespace Log {
         try {
             auto dir = OSTPlatform::DynamicLibrary::GetModuleDirectory(selfModule);
             if (dir.empty()) dir = ".";
-            auto logDir = (dir / "opensteamtool").string();
+            auto logDir = (dir / "reopensteamtool").string();
             std::filesystem::create_directories(logDir);
             Main = MakeLogger(logDir, "main");
             Main->set_level(spdlog::level::trace);  // early boot: log everything
@@ -132,4 +132,4 @@ namespace Log {
 
 }
 
-#endif  // OPENSTEAMTOOL_LOGGING_ENABLED
+#endif  // REOPENSTEAMTOOL_LOGGING_ENABLED

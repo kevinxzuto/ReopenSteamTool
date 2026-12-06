@@ -51,7 +51,7 @@ namespace Config {
     // [log]
     inline LogLevel logLevel = LogLevel::Debug;
 
-    // derived from configPath: <steam>/opensteamtool/
+    // derived from configPath: <steam>/reopensteamtool/
     inline std::string logDir;
 
     // [lua]

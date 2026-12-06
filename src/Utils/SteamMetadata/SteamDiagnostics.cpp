@@ -1,5 +1,5 @@
 #include "SteamDiagnostics.h"
-#include "OpenSteamToolBuildInfo.h"
+#include "ReopenSteamToolBuildInfo.h"
 #include "OSTPlatform/include/Dialog.h"
 #include "OSTPlatform/include/DynamicLibrary.h"
 #include "OSTPlatform/include/Hash.h"
@@ -14,7 +14,7 @@ namespace SteamDiagnostics {
 namespace {
 
     struct Snapshot {
-        std::string openSteamToolVersion = OPENSTEAMTOOL_VERSION;
+        std::string openSteamToolVersion = REOPENSTEAMTOOL_VERSION;
         std::string buildID = "(unavailable)";
         std::string steamclientPath;
         std::string steamclientSha256 = "(unavailable)";
@@ -55,7 +55,7 @@ namespace {
     {
         message +=
             "\n\nSteam diagnostics:\n"
-            "  OpenSteamTool version: " + g_snapshot.openSteamToolVersion + "\n"
+            "  ReopenSteamTool version: " + g_snapshot.openSteamToolVersion + "\n"
             "  Build ID:              " + g_snapshot.buildID + "\n"
             "  steamclient64.dll SHA: " + g_snapshot.steamclientSha256 + "\n"
             "  steamui.dll SHA:       " + g_snapshot.steamUISha256;

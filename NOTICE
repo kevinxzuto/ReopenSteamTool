@@ -1,0 +1,39 @@
+ReopenSteamTool
+Copyright (C) 2026 kevinxzuto and contributors
+
+This project is a fork of OpenSteamTool
+(https://github.com/OpenSteam001/OpenSteamTool), Copyright (C) OpenSteam001
+and contributors, licensed under the GNU General Public License v3.0.
+The complete license text is in LICENSE.
+
+Modifications in this fork
+==========================
+
+Branding and packaging
+- Product, target and DLL name changed to ReopenSteamTool (ReopenSteamTool.dll).
+- Configuration file renamed to reopensteamtool.toml; runtime data directory
+  changed to <Steam>\reopensteamtool (logs, pattern cache, ipc cache).
+- Proxy DLL names (dwmapi.dll, xinput1_4.dll) are intentionally unchanged:
+  they are required for the DLL-hijack loader.
+- README/issue templates/release workflow rebranded.
+
+Steam client compatibility
+- Signature data for Steam client build 1794536281 (steamclient64.dll SHA-256
+  669fa08e259277fbf5a1dfe15ce88afe734e89151194304b44d92f418dcc985b,
+  SteamUI.dll SHA-256
+  2dfb0a5d50dd90667549cc7d413c7bfb0794c9af4ebaf08bf1cf7d938a11ea93)
+  is embedded into the build so the tool works without a network round-trip.
+- Signature lookup order is now: embedded data (matching SHA-256) -> upstream
+  tracker (OpenSteam001/steam-monitor) -> local cache.
+- IPC vtable map for the same build is embedded as well.
+
+Fixes
+- FNV-1a lookup keys for the KeyValues hooks now match the names the code
+  actually requests (FindOrCreateKey, ReadAsBinary), so those hooks resolve
+  instead of silently failing.
+
+Network services
+- The optional manifest and stats endpoints (manifest.opensteamtool.com,
+  stats.opensteamtool.com) are third-party services operated by the upstream
+  project. They are kept as opt-in defaults and can be changed or disabled in
+  reopensteamtool.toml.

@@ -1,10 +1,10 @@
 cmake_minimum_required(VERSION 3.20)
-project(OpenSteamTool VERSION 1.0.0 LANGUAGES C CXX)
+project(ReopenSteamTool VERSION 1.0.0 LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_C_STANDARD 11)
-set(OPENSTEAMTOOL_VERSION "${PROJECT_VERSION}" CACHE STRING "Version string embedded into OpenSteamTool.dll")
+set(REOPENSTEAMTOOL_VERSION "${PROJECT_VERSION}" CACHE STRING "Version string embedded into ReopenSteamTool.dll")
 
 # Allow CMAKE_MSVC_RUNTIME_LIBRARY to control runtime selection for all targets,
 # including dependencies pulled in via FetchContent.
@@ -21,14 +21,14 @@ set(BUILD_SHARED_LIBS OFF CACHE BOOL "" FORCE)
 
 
 if(NOT WIN32)
-    message(STATUS "OpenSteamTool: no targets on non-Windows platforms; skipping.")
+    message(STATUS "ReopenSteamTool: no targets on non-Windows platforms; skipping.")
     return()
 endif()
 
 file(MAKE_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/generated")
 configure_file(
-    "${CMAKE_CURRENT_SOURCE_DIR}/cmake/OpenSteamToolBuildInfo.h.in"
-    "${CMAKE_CURRENT_BINARY_DIR}/generated/OpenSteamToolBuildInfo.h"
+    "${CMAKE_CURRENT_SOURCE_DIR}/cmake/ReopenSteamToolBuildInfo.h.in"
+    "${CMAKE_CURRENT_BINARY_DIR}/generated/ReopenSteamToolBuildInfo.h"
     @ONLY
 )
 
@@ -36,7 +36,7 @@ configure_file(
 # Dependency recipes (FetchContent-backed, cached at <repo>/.deps).
 # ---------------------------------------------------------------------------
 list(APPEND CMAKE_MODULE_PATH "${CMAKE_CURRENT_SOURCE_DIR}/cmake")
-set(OPENSTEAMTOOL_TOOLS_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../tools")
+set(REOPENSTEAMTOOL_TOOLS_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../tools")
 include(Lua)
 include(Spdlog)
 include(Protobuf)
@@ -46,14 +46,14 @@ include(LogMacros)
 # Build the host code generators (ipc_codegen) in their own binary subtree so
 # their executables never land in the shipped output directory. EXCLUDE_FROM_ALL
 # means only the tools actually depended on (ipc_codegen) get built here.
-add_subdirectory("${OPENSTEAMTOOL_TOOLS_DIR}" "${CMAKE_BINARY_DIR}/tools" EXCLUDE_FROM_ALL)
-include("${OPENSTEAMTOOL_TOOLS_DIR}/cmake/IPCCodegen.cmake")
+add_subdirectory("${REOPENSTEAMTOOL_TOOLS_DIR}" "${CMAKE_BINARY_DIR}/tools" EXCLUDE_FROM_ALL)
+include("${REOPENSTEAMTOOL_TOOLS_DIR}/cmake/IPCCodegen.cmake")
 
 set(IPC_IDL "${CMAKE_CURRENT_SOURCE_DIR}/Steam/IPCMessages.steamd")
 # Per-config output dir, mirroring the protobuf recipe below: a Multi-Config
 # build invokes the generator once per config, and a single shared output file
 # would ping-pong between the Release/Debug graphs and force needless rebuilds.
-opensteamtool_add_ipc_codegen(IPC_GEN
+reopensteamtool_add_ipc_codegen(IPC_GEN
     IDL "${IPC_IDL}"
     CPP_OUT "${CMAKE_CURRENT_BINARY_DIR}/generated/$<CONFIG>"
 )
@@ -97,8 +97,8 @@ add_subdirectory(OSTPlatform)
 # All Windows-only by construction (PE DLL hijacking + Win32 hooking).
 # ---------------------------------------------------------------------------
 
-# OpenSteamTool — the hook DLL injected into Steam (always 64-bit).
-add_library(OpenSteamTool SHARED
+# ReopenSteamTool — the hook DLL injected into Steam (always 64-bit).
+add_library(ReopenSteamTool SHARED
     dllmain.cpp
 
     # Shared utilities
@@ -148,13 +148,13 @@ add_library(OpenSteamTool SHARED
 )
 
 # Header search path — per-config include directory
-target_include_directories(OpenSteamTool PRIVATE
+target_include_directories(ReopenSteamTool PRIVATE
     ${CMAKE_CURRENT_SOURCE_DIR}
     ${CMAKE_CURRENT_BINARY_DIR}/generated
     ${CMAKE_CURRENT_BINARY_DIR}/generated/$<CONFIG>
 )
 
-target_link_libraries(OpenSteamTool PRIVATE
+target_link_libraries(ReopenSteamTool PRIVATE
     OSTPlatform
     lua_static
     $<$<CONFIG:Debug>:libprotobuf>
@@ -164,8 +164,8 @@ target_link_libraries(OpenSteamTool PRIVATE
 )
 
 # Logging is compiled in only for Debug; Release reduces LOG_* to no-ops.
-target_compile_definitions(OpenSteamTool PRIVATE
-    $<$<CONFIG:Debug>:OPENSTEAMTOOL_LOGGING_ENABLED>
+target_compile_definitions(ReopenSteamTool PRIVATE
+    $<$<CONFIG:Debug>:REOPENSTEAMTOOL_LOGGING_ENABLED>
 )
 
 # ---------------------------------------------------------------------------
