@@ -2,6 +2,7 @@
 #include "OSTPlatform/include/Http.h"
 #include "Utils/Config/Config.h"
 #include "Utils/Logging/Log.h"
+#include "Utils/SteamMetadata/EmbeddedPatterns.h"
 #include "Utils/SteamMetadata/SteamDiagnostics.h"
 
 #include <chrono>
@@ -88,7 +89,20 @@ Result Fetch(const Request& request)
     LOG_INFO("RemoteToml({}/{}): sha256 = {} ({} ms)",
              request.channel, request.component, out.sha256, hashMs);
 
-    // 2. Cache path & dir.
+    // 2. Embedded tables win: they ship with the build and need no network.
+    if (const EmbeddedPatterns::Entry* embedded =
+            EmbeddedPatterns::Find(request.channel.c_str(),
+                                   request.component.c_str(),
+                                   out.sha256.c_str())) {
+        out.body.assign(embedded->data, embedded->size);
+        out.ok = true;
+        out.fromEmbedded = true;
+        LOG_INFO("RemoteToml({}/{}): using embedded table ({} bytes) for sha256 {}",
+                 request.channel, request.component, out.body.size(), out.sha256);
+        return out;
+    }
+
+    // 3. Cache path & dir.
     fs::path steamRoot = fs::path(request.dllPath).parent_path();
     fs::path cacheDir  = steamRoot / "reopensteamtool" / request.channel / request.component;
     fs::path cachePath = cacheDir / (out.sha256 + ".toml");

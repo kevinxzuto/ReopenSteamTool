@@ -12,6 +12,7 @@ namespace RemoteToml {
     struct Result {
         bool        ok        = false;
         bool        fromCache = false;
+        bool        fromEmbedded = false;
         std::string body;
         std::string sha256;
     };

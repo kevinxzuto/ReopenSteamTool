@@ -197,21 +197,23 @@ The C++ runtime provides two Lua helpers:
 
 ### Steam version compatibility
 
-ReopenSteamTool no longer ships byte-pattern signatures inside the DLL. Instead, on each launch it computes the SHA-256 of `steamclient64.dll` and `steamui.dll` on disk and looks up a matching pattern file from the upstream tracker at [`OpenSteam001/steam-monitor`](https://github.com/OpenSteam001/steam-monitor) (`pattern` branch).
+On each launch ReopenSteamTool computes the SHA-256 of `steamclient64.dll` and `steamui.dll` on disk and resolves a matching signature table for that exact build.
 
 Lookup order (every launch):
 
-1. **GitHub raw** — `https://raw.githubusercontent.com/OpenSteam001/steam-monitor/pattern/...`. Canonical source.
-2. **jsDelivr CDN** — automatic fallback if GitHub raw is unreachable (connection refused / timeout / 5xx). No configuration required. Useful in regions where `raw.githubusercontent.com` is blocked but jsDelivr is reachable (e.g. mainland China).
-3. **Local cache** — `<Steam>\reopensteamtool\pattern\<subdir>\<sha256>.toml`. Used **only** when remote is unreachable. The cache is overwritten after every successful remote fetch.
+1. **Embedded tables** — the signature data shipped with this build under `patterns/<channel>/<component>/<sha256>.toml` is compiled into the DLL. Steam build **1794536281** (`steamclient64.dll` `669fa08e…985b`, `SteamUI.dll` `2dfb0a5d…ea93`) is covered out of the box, offline, with no network round-trip.
+2. **Upstream tracker** — [`OpenSteam001/steam-monitor`](https://github.com/OpenSteam001/steam-monitor) (`pattern` / `ipc` branches) via GitHub raw, with jsDelivr as an automatic fallback. This is how newer Steam builds are picked up without a new release of this fork.
+3. **Local cache** — `<Steam>\reopensteamtool\<channel>\<component>\<sha256>.toml`. Used only when no embedded table matches and the remote is unreachable.
 
-Remote is consulted on every launch so users automatically pick up upstream re-publications (e.g. the bot adding a new signature, or fixing an existing one) without having to clear any cache.
+If nothing matches, a one-shot popup reports the DLL name, its SHA-256, the expected cache path and the upstream URL; only the hooks tied to that DLL are disabled and the rest of ReopenSteamTool keeps working.
 
-If a step returns **HTTP 404** the mirror loop stops immediately — all mirrors serve the same content, so a 404 means the upstream bot has not yet published a TOML for this Steam build. The code then falls back to the local cache if one exists; otherwise a one-shot popup appears with the unmatched DLL name, its SHA-256, the expected cache path, and the upstream URL. Only the hooks tied to that DLL are disabled — the rest of ReopenSteamTool keeps working.
+You can also drop a table into the cache directory manually for a build that has no embedded or upstream entry; the file name must be `<sha256>.toml`.
 
-You can also drop a pattern TOML into the cache directory manually if you know the layout for a given build; the file name must be `<sha256>.toml`. The cache fallback will pick it up the next time remote is unreachable.
+> When the embedded table matches, no outbound request is made. Otherwise a short HTTPS request is performed per DLL on a worker thread, so Steam's loader is never blocked.
 
-> A short outbound HTTPS request is performed at every launch (one per DLL: `steamclient64.dll`, `steamui.dll`). The downloaded bodies are tiny (~10 KB each) and the work runs on a worker thread, so it never blocks Steam's loader.
+#### Regenerating the embedded tables
+
+`patterns/` holds the tables that get compiled into the DLL (see `patterns/README.md`). `tools/pattern_verify.py` validates a table against the binaries on disk: SHA-256 match, RVA must land on a real function entry (PE `.pdata`), the signature must match at that RVA, and it must be unique in the image.
 
 #### Using a different mirror
 

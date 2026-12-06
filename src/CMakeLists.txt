@@ -42,6 +42,13 @@ include(Spdlog)
 include(Protobuf)
 include(Tomlplusplus)
 include(LogMacros)
+include(EmbeddedPatterns)
+
+# Generate the translation unit that embeds the signature tables shipped in
+# <repo>/patterns/<channel>/<component>/<sha256>.toml.
+reopensteamtool_embed_patterns(EMBEDDED_PATTERNS
+    PATTERN_ROOT "${CMAKE_CURRENT_SOURCE_DIR}/../patterns"
+)
 
 # Build the host code generators (ipc_codegen) in their own binary subtree so
 # their executables never land in the shipped output directory. EXCLUDE_FROM_ALL
@@ -127,6 +134,9 @@ add_library(ReopenSteamTool SHARED
 
     # Generated IPC message structs (depends on IPCMessages.steamd via add_custom_command)
     "${IPC_GEN}"
+
+    # Generated: embedded signature tables (patterns/**/*.toml)
+    "${EMBEDDED_PATTERNS}"
 
     # Per-category hook modules
     Hook/HookManager.cpp
