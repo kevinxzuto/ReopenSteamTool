@@ -53,7 +53,7 @@ struct RawEntry {
         set(component "${CMAKE_MATCH_2}")
         set(sha "${CMAKE_MATCH_3}")
 
-        file(READ "${file}" hex)
+        file(READ "${file}" hex HEX)
         string(REGEX REPLACE "([0-9a-f][0-9a-f])" "0x\\1," bytes "${hex}")
 
         file(APPEND "${out}"
