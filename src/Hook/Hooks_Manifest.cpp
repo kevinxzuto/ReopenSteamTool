@@ -1,6 +1,7 @@
 #include "Hooks_Manifest.h"
 #include "HookMacros.h"
 #include "dllmain.h"
+#include "Utils/SteamMetadata/ManifestHub.h"
 #include <format>
 
 // ═══════════════════════════════════════════════════════════════════
@@ -50,6 +51,7 @@ namespace {
                 DepotEntry& e = pDepotInfo->m_Memory.m_pMemory[i];
                 auto it = overrides.find(e.DepotId);
                 if (it != overrides.end()) {
+                    ManifestHub::EnsureCached(e.DepotId, it->second.gid);
                     // if size=0 in the override, keep the original size(affects download display but not the actual download)
                     uint64_t newSize = it->second.size ? it->second.size : e.ManifestSize;
                     LOG_MANIFEST_INFO("BuildDepotDependency: patching depot {} gid={}->{} size={}->{}",
