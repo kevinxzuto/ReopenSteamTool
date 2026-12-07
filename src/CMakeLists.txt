@@ -44,6 +44,11 @@ include(Tomlplusplus)
 include(LogMacros)
 include(EmbeddedPatterns)
 
+include(FetchContent)
+set(ZLIB_BUILD_EXAMPLES OFF CACHE BOOL "" FORCE)
+FetchContent_Declare(zlib GIT_REPOSITORY https://github.com/madler/zlib.git GIT_TAG v1.3.1 GIT_SHALLOW TRUE)
+FetchContent_MakeAvailable(zlib)
+
 # Generate the translation unit that embeds the signature tables shipped in
 # <repo>/patterns/<channel>/<component>/<sha256>.toml.
 reopensteamtool_embed_patterns(EMBEDDED_PATTERNS
@@ -161,12 +166,15 @@ add_library(ReopenSteamTool SHARED
 # Header search path — per-config include directory
 target_include_directories(ReopenSteamTool PRIVATE
     ${CMAKE_CURRENT_SOURCE_DIR}
+    ${zlib_SOURCE_DIR}
+    ${zlib_BINARY_DIR}
     ${CMAKE_CURRENT_BINARY_DIR}/generated
     ${CMAKE_CURRENT_BINARY_DIR}/generated/$<CONFIG>
 )
 
 target_link_libraries(ReopenSteamTool PRIVATE
     OSTPlatform
+    zlibstatic
     lua_static
     $<$<CONFIG:Debug>:libprotobuf>
     $<$<CONFIG:Release>:libprotobuf-lite>

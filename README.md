@@ -174,24 +174,19 @@ enabled = false
 # url_template = "https://your.server/{channel}/{component}/{sha256}.toml"
 ```
 
-### ManifestHub manifest cache
+### Steam CDN manifest cache
 
-To download manifest files for configured depots, add this to
-`<Steam>/reopensteamtool.toml` (create the file if necessary):
+When Steam processes a pinned or current depot listed in Lua, ReopenSteamTool
+tries five third-party request-code providers (20770407, SDM, manifestdex,
+wudrm, and steamrun) in order, then downloads and validates the manifest from
+Steam CDN into `<Steam>/depotcache`. No ManifestHub API key is needed. Existing
+cached files are not overwritten. The separate `[manifest]` setting still
+controls the request-code interception path. Check the Debug `manifest.log`
+for failures; provider and CDN availability are not guaranteed.
 
-```toml
-[manifesthub]
-api_key = "YOUR_MANIFESTHUB_API_KEY"
-```
-
-Get a key from https://manifesthub2.filegear-sg.me. When Steam processes a
-pinned or current depot listed in Lua, ReopenSteamTool downloads its manifest into `<Steam>/depotcache`
-if it is not already cached. Leave the key empty to disable this integration.
-To rotate the key, edit and save the same setting; the configuration watcher
-reloads it while Steam is running. The key is stored as plaintext in the local
-configuration file; do not share or commit it. Existing `[manifest]` request-code
-provider settings are separate and remain unchanged. Check `manifest.log` for
-download failures. ManifestHub availability and access depend on its service.
+The `data/` directory contains point-in-time depot key and app access token
+snapshots from Fluent-Steam-Lua's data source. These are not automatically
+refreshed, and the runtime does not generate Lua files from them.
 
 ### Manifest request codes via Lua
 
