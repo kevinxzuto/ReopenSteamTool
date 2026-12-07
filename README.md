@@ -174,9 +174,9 @@ enabled = false
 # url_template = "https://your.server/{channel}/{component}/{sha256}.toml"
 ```
 
-### ManifestHub cache for pinned manifests
+### ManifestHub manifest cache
 
-To download manifest files for depots pinned with `setManifestid`, add this to
+To download manifest files for configured depots, add this to
 `<Steam>/reopensteamtool.toml` (create the file if necessary):
 
 ```toml
@@ -185,7 +185,7 @@ api_key = "YOUR_MANIFESTHUB_API_KEY"
 ```
 
 Get a key from https://manifesthub2.filegear-sg.me. When Steam processes a
-pinned depot, ReopenSteamTool downloads its manifest into `<Steam>/depotcache`
+pinned or current depot listed in Lua, ReopenSteamTool downloads its manifest into `<Steam>/depotcache`
 if it is not already cached. Leave the key empty to disable this integration.
 To rotate the key, edit and save the same setting; the configuration watcher
 reloads it while Steam is running. The key is stored as plaintext in the local

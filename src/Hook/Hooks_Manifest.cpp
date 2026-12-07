@@ -44,14 +44,11 @@ namespace {
         if (!result) return result;
 
         const auto& overrides = LuaConfig::GetManifestOverrides();
-        if (overrides.empty()) return result;
-
         if (pDepotInfo && pDepotInfo->m_Size) {
             for (uint32 i = 0; i < pDepotInfo->m_Size; ++i) {
                 DepotEntry& e = pDepotInfo->m_Memory.m_pMemory[i];
                 auto it = overrides.find(e.DepotId);
                 if (it != overrides.end()) {
-                    ManifestHub::EnsureCached(e.DepotId, it->second.gid);
                     // if size=0 in the override, keep the original size(affects download display but not the actual download)
                     uint64_t newSize = it->second.size ? it->second.size : e.ManifestSize;
                     LOG_MANIFEST_INFO("BuildDepotDependency: patching depot {} gid={}->{} size={}->{}",
@@ -60,6 +57,17 @@ namespace {
                     e.ManifestGid  = it->second.gid;
                     e.ManifestSize = newSize;
                 }
+                // Cache the actual target, including Steam's current manifest when
+                // no override is specified. Only act on configured depots.
+                if (LuaConfig::HasDepot(e.DepotId, false))
+                    ManifestHub::EnsureCached(e.DepotId, e.ManifestGid);
+            }
+        }
+        if (pSharedDepotInfo && pSharedDepotInfo->m_Memory.m_pMemory) {
+            for (uint32 i = 0; i < pSharedDepotInfo->m_Size; ++i) {
+                const DepotEntry& e = pSharedDepotInfo->m_Memory.m_pMemory[i];
+                if (LuaConfig::HasDepot(e.DepotId, false))
+                    ManifestHub::EnsureCached(e.DepotId, e.ManifestGid);
             }
         }
         return result;
