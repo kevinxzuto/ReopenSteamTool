@@ -34,7 +34,6 @@ namespace Config {
     LoadResult Load(const std::string& configPath);
 
     ManifestTimeouts GetManifestTimeouts();
-    std::string GetManifestHubApiKey();
     LogLevel GetLogLevel();
     std::string GetLogDir();
     std::vector<std::string> GetLuaPaths();

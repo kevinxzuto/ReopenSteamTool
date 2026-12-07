@@ -1,4 +1,4 @@
-#include "ManifestHub.h"
+#include "ManifestCache.h"
 #include "Utils/Config/Config.h"
 #include "Utils/Logging/Log.h"
 #include "dllmain.h"
@@ -9,13 +9,12 @@
 #include <charconv>
 #include <filesystem>
 #include <format>
-#include <fstream>
 #include <mutex>
 #include <string>
 #include <string_view>
 #include <vector>
 
-namespace ManifestHub {
+namespace ManifestCache {
 namespace {
     constexpr size_t kMaxSize = 256 * 1024 * 1024;
     std::mutex g_mutex;
@@ -51,6 +50,7 @@ namespace {
     }
 
     bool ParseCode(const std::vector<unsigned char>& bytes, bool json, uint64_t& code) {
+        if (bytes.empty()) return false;
         std::string_view s(reinterpret_cast<const char*>(bytes.data()), bytes.size());
         if (json) {
             auto p = s.find("\"content\"");
@@ -61,7 +61,13 @@ namespace {
         if (start == s.npos) return false;
         s.remove_prefix(start);
         auto end = s.find_first_not_of("0123456789");
-        if (end != s.npos) s = s.substr(0, end);
+        if (end != s.npos) {
+            auto tail = s.substr(end);
+            if (json) {
+                if (tail.empty() || tail.front() != '"') return false;
+            } else if (tail.find_first_not_of(" \t\r\n") != s.npos) return false;
+            s = s.substr(0, end);
+        } else if (json) return false;
         if (s.empty()) return false;
         auto result = std::from_chars(s.data(), s.data() + s.size(), code);
         return result.ec == std::errc{} && result.ptr == s.data() + s.size() && code != 0;

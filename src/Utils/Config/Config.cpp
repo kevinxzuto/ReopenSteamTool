@@ -13,7 +13,6 @@ namespace {
     struct Snapshot {
         std::string manifestProvider = "opensteamtool";
         ManifestTimeouts manifestTimeouts;
-        std::string manifestHubApiKey;
         LogLevel logLevel = LogLevel::Debug;
         std::string logDir;
         std::vector<std::string> luaPaths;
@@ -24,7 +23,6 @@ namespace {
     };
 
     std::mutex g_mutex;
-    std::string g_manifestHubApiKey;
     bool g_loadedOnce = false;
 
     const char* ToString(LogLevel level) {
@@ -50,7 +48,6 @@ namespace {
         manifestTimeoutConnect = snapshot.manifestTimeouts.connect;
         manifestTimeoutSend    = snapshot.manifestTimeouts.send;
         manifestTimeoutRecv    = snapshot.manifestTimeouts.recv;
-        g_manifestHubApiKey    = snapshot.manifestHubApiKey;
         logLevel               = snapshot.logLevel;
         logDir                 = snapshot.logDir;
         luaPaths               = snapshot.luaPaths;
@@ -113,12 +110,6 @@ namespace {
                     snapshot.manifestTimeouts.send = static_cast<uint32_t>(*val);
                 if (auto val = (*manifest)["timeout_recv_ms"].value<int64_t>())
                     snapshot.manifestTimeouts.recv = static_cast<uint32_t>(*val);
-            }
-
-            // [log]
-            if (auto hub = tbl["manifesthub"].as_table()) {
-                if (auto val = (*hub)["api_key"].value<std::string>())
-                    snapshot.manifestHubApiKey = *val;
             }
 
             // [log]
@@ -214,11 +205,6 @@ namespace {
             manifestTimeoutSend,
             manifestTimeoutRecv,
         };
-    }
-
-    std::string GetManifestHubApiKey() {
-        std::lock_guard lock(g_mutex);
-        return g_manifestHubApiKey;
     }
 
     LogLevel GetLogLevel() {

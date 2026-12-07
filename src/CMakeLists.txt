@@ -124,7 +124,7 @@ add_library(ReopenSteamTool SHARED
     Utils/Logging/Log.cpp
     Utils/SteamMetadata/IPCLoader.cpp
     Utils/SteamMetadata/ManifestClient.cpp
-    Utils/SteamMetadata/ManifestHub.cpp
+    Utils/SteamMetadata/ManifestCache.cpp
     Utils/SteamMetadata/PatternLoader.cpp
     Utils/SteamMetadata/RemoteToml.cpp
     Utils/SteamMetadata/StatsClient.cpp

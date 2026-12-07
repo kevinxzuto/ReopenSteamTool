@@ -1,7 +1,7 @@
 #include "Hooks_Manifest.h"
 #include "HookMacros.h"
 #include "dllmain.h"
-#include "Utils/SteamMetadata/ManifestHub.h"
+#include "Utils/SteamMetadata/ManifestCache.h"
 #include <format>
 
 // ═══════════════════════════════════════════════════════════════════
@@ -60,14 +60,14 @@ namespace {
                 // Cache the actual target, including Steam's current manifest when
                 // no override is specified. Only act on configured depots.
                 if (LuaConfig::HasDepot(e.DepotId, false))
-                    ManifestHub::EnsureCached(e.DepotId, e.ManifestGid);
+                    ManifestCache::EnsureCached(e.DepotId, e.ManifestGid);
             }
         }
         if (pSharedDepotInfo && pSharedDepotInfo->m_Memory.m_pMemory) {
             for (uint32 i = 0; i < pSharedDepotInfo->m_Size; ++i) {
                 const DepotEntry& e = pSharedDepotInfo->m_Memory.m_pMemory[i];
                 if (LuaConfig::HasDepot(e.DepotId, false))
-                    ManifestHub::EnsureCached(e.DepotId, e.ManifestGid);
+                    ManifestCache::EnsureCached(e.DepotId, e.ManifestGid);
             }
         }
         return result;
